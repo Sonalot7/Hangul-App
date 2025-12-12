@@ -1,184 +1,266 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>Dark Fantasy Voice Adventure</title>
+<title>Hanbok Warrior – Korean Adventure</title>
+
 <style>
     body {
         margin: 0;
         overflow: hidden;
-        background: linear-gradient(#0f0f17, #1a1a27);
-        font-family: monospace;
-        color: white;
+        background: #f9f2ff;
+        font-family: "Noto Sans KR", sans-serif;
+    }
+
+    /* START SCREEN */
+    #startScreen {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(#ffe6ff, #b8d8ff);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
         text-align: center;
     }
-    #info {
-        position: absolute;
-        top: 10px;
-        width: 100%;
-        font-size: 18px;
-        text-shadow: 0 0 5px #fff;
+
+    #title {
+        font-size: 60px;
+        font-weight: bold;
+        color: #7b2cbf;
+        text-shadow: 0 0 10px white;
+        margin-bottom: 40px;
     }
+
+    #startBtn {
+        padding: 20px 40px;
+        font-size: 30px;
+        background: #ffccff;
+        border: none;
+        border-radius: 20px;
+        cursor: pointer;
+        box-shadow: 0 0 10px #7b2cbf;
+    }
+
+    /* INSTRUCTION POPUP */
+    #instructions {
+        display: none;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 60%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        font-size: 22px;
+        box-shadow: 0 0 20px #ffb3ff;
+        text-align: center;
+    }
+
+    #okBtn {
+        margin-top: 20px;
+        padding: 10px 25px;
+        font-size: 22px;
+        background: #ffd6e0;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+    }
+
+    canvas {
+        display: none;
+    }
+
 </style>
 </head>
 <body>
 
-<div id="info">🎤 Say: left, right, stop, jump, dash, run, duck, attack</div>
+<!-- START SCREEN -->
+<div id="startScreen">
+    <div id="title">🌸 Hanbok Warrior – Korean Adventure 🌸</div>
+    <button id="startBtn">START</button>
+</div>
+
+<!-- INSTRUCTIONS -->
+<div id="instructions">
+    <h2>🎤 Voice Commands</h2>
+    <p>Say the following words to control the Hanbok Warrior:</p>
+    <p><b>left</b>, <b>right</b>, <b>stop</b>, <b>run</b>, <b>jump</b>, <b>double jump</b><br>
+       <b>duck</b>, <b>attack</b>, <b>dash</b></p>
+    <button id="okBtn">OK</button>
+</div>
+
+<!-- GAME CANVAS -->
 <canvas id="game"></canvas>
 
 
 <script>
-// -------------------- CANVAS SETUP --------------------
+// ==========================================================
+// START SCREEN → SHOW INSTRUCTIONS → START GAME
+// ==========================================================
+const startScreen = document.getElementById("startScreen");
+const instructions = document.getElementById("instructions");
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
+
 canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
 
+// SHOW INSTRUCTIONS
+document.getElementById("startBtn").onclick = () => {
+    startScreen.style.display = "none";
+    instructions.style.display = "block";
+};
 
-// -------------------- PLAYER --------------------
+// START GAME
+document.getElementById("okBtn").onclick = () => {
+    instructions.style.display = "none";
+    canvas.style.display = "block";
+    startVoiceControl();
+    gameLoop();
+};
+
+
+
+// ==========================================================
+// PLAYER OBJECT
+// ==========================================================
 let player = {
-    x: 200,
+    x: 150,
     y: canvas.height - 200,
     width: 60,
     height: 90,
     vx: 0,
     vy: 0,
-    gravity: 0.8,
-    jumpPower: -18,
+    gravity: 1,
+    jumpPower: -20,
     jumps: 0,
     maxJumps: 2,
     speed: 6,
-    runSpeed: 10,
-    dashSpeed: 20,
+    runSpeed: 11,
+    dashSpeed: 18,
     onGround: false,
-    ducking: false,
-    attacking: false,
+    duck: false,
+    attack: false
 };
 
 
-// -------------------- VOICE COMMANDS --------------------
-let command = "";
+// ==========================================================
+// VOICE RECOGNITION
+// ==========================================================
+let currentCommand = "";
 
-function startVoiceRecognition() {
+function startVoiceControl() {
     window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-    if (!window.SpeechRecognition) {
-        alert("Voice recognition not supported on this browser!");
-        return;
-    }
+    let recog = new SpeechRecognition();
+    recog.continuous = true;
+    recog.interimResults = false;
 
-    const recognition = new SpeechRecognition();
-    recognition.continuous = true;
-    recognition.interimResults = false;
-    recognition.lang = "en-US";
-
-    recognition.onresult = (event) => {
-        const text = event.results[event.results.length - 1][0].transcript.toLowerCase();
-        console.log("Heard:", text);
-        command = text;
-        handleCommand();
+    recog.onresult = (e) => {
+        let said = e.results[e.results.length - 1][0].transcript.toLowerCase();
+        console.log("You said:", said);
+        currentCommand = said;
+        applyCommand();
     };
 
-    recognition.start();
+    recog.start();
 }
 
-startVoiceRecognition();
-
-
-// -------------------- COMMAND HANDLER --------------------
-function handleCommand() {
-    if (command.includes("left")) {
+function applyCommand() {
+    if (currentCommand.includes("left")) {
         player.vx = -player.speed;
     }
-    if (command.includes("right")) {
+    if (currentCommand.includes("right")) {
         player.vx = player.speed;
     }
-    if (command.includes("stop")) {
+    if (currentCommand.includes("stop")) {
         player.vx = 0;
     }
-    if (command.includes("jump")) {
+    if (currentCommand.includes("run")) {
+        player.vx = player.vx < 0 ? -player.runSpeed : player.runSpeed;
+    }
+    if (currentCommand.includes("dash")) {
+        player.vx = player.vx < 0 ? -player.dashSpeed : player.dashSpeed;
+    }
+    if (currentCommand.includes("jump")) {
         if (player.jumps < player.maxJumps) {
             player.vy = player.jumpPower;
             player.jumps++;
         }
     }
-    if (command.includes("run")) {
-        player.vx = player.vx < 0 ? -player.runSpeed : player.runSpeed;
+    if (currentCommand.includes("double")) {
+        if (player.jumps < 2) {
+            player.vy = player.jumpPower;
+            player.jumps = 2;
+        }
     }
-    if (command.includes("dash")) {
-        player.vx = player.vx < 0 ? -player.dashSpeed : player.dashSpeed;
-    }
-    if (command.includes("duck")) {
-        player.ducking = true;
+    if (currentCommand.includes("duck")) {
+        player.duck = true;
     } else {
-        player.ducking = false;
+        player.duck = false;
     }
-    if (command.includes("attack")) {
-        player.attacking = true;
-        setTimeout(() => player.attacking = false, 300);
+    if (currentCommand.includes("attack")) {
+        player.attack = true;
+        setTimeout(() => (player.attack = false), 300);
     }
 }
 
 
 
-// -------------------- GAME LOOP --------------------
+// ==========================================================
+// GAME LOOP + DRAWING
+// ==========================================================
 function update() {
-    // Gravity
     player.vy += player.gravity;
     player.y += player.vy;
     player.x += player.vx;
 
-    // Ground
-    if (player.y + player.height >= canvas.height - 50) {
+    // GROUND
+    if (player.y + player.height > canvas.height - 50) {
         player.y = canvas.height - 50 - player.height;
         player.vy = 0;
-        player.onGround = true;
         player.jumps = 0;
-    } else {
-        player.onGround = false;
+        player.onGround = true;
     }
 
-    // World boundaries
+    // WALL LIMITS
     if (player.x < 0) player.x = 0;
     if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
 }
 
-
-// -------------------- DRAW --------------------
 function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Background (dark fantasy fog)
-    let grd = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    grd.addColorStop(0, "#0a0a10");
-    grd.addColorStop(1, "#1d1d2e");
-    ctx.fillStyle = grd;
+    // Korean Sky Background
+    let sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    sky.addColorStop(0, "#ffd6e8");
+    sky.addColorStop(1, "#b8d8ff");
+    ctx.fillStyle = sky;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Ground
-    ctx.fillStyle = "#111";
+    ctx.fillStyle = "#8b5e34";
     ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
 
-    // Player
-    ctx.fillStyle = player.attacking ? "#ff3939" : "#4c6fff";
+    // Player (temporary block before adding real sprites)
+    ctx.fillStyle = player.attack ? "red" : "#3454d1";
     ctx.fillRect(player.x, player.y, player.width, player.height);
 
-    // Ducking indicator
-    if (player.ducking) {
+    if (player.duck) {
         ctx.fillStyle = "yellow";
         ctx.fillRect(player.x, player.y + player.height - 20, player.width, 20);
     }
 }
 
-
-// -------------------- MAIN LOOP --------------------
-function loop() {
+function gameLoop() {
     update();
     draw();
-    requestAnimationFrame(loop);
+    requestAnimationFrame(gameLoop);
 }
-loop();
-
 </script>
 
 </body>
 </html>
+ 
